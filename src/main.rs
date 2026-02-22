@@ -146,7 +146,17 @@ fn check_win(cell_query: Query<(&ChildOf, &PlayerOccupancy, &Cell)>, board_query
         }
 
         for [a, b, c] in win_lines {
-            if let (Some(_), Some(_), Some(_)) = (board_cells[a], board_cells[b], board_cells[c]) {
+            if let (Some(Player::X), Some(Player::X), Some(Player::X)) =
+                (board_cells[a], board_cells[b], board_cells[c])
+            {
+                println!("X wins");
+                std::process::exit(0);
+            }
+
+            if let (Some(Player::O), Some(Player::O), Some(Player::O)) =
+                (board_cells[a], board_cells[b], board_cells[c])
+            {
+                println!("O wins");
                 std::process::exit(0);
             }
         }

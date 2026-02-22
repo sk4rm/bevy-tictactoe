@@ -4,8 +4,11 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-bevy = { version = "0.18.0", features = ["debug", "dynamic_linking"] }
+bevy = "0.18.0"
 color-eyre = "0.6.5"
+
+[features]
+dev = ["bevy/debug", "bevy/dynamic_linking"]
 
 [profile.dev]
 opt-level = 1
