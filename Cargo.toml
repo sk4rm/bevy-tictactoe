@@ -7,9 +7,6 @@ edition = "2024"
 bevy = "0.18.0"
 color-eyre = "0.6.5"
 
-[features]
-dev = ["bevy/debug", "bevy/dynamic_linking"]
-
 [profile.dev]
 opt-level = 1
 

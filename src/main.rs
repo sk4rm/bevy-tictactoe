@@ -36,6 +36,9 @@ struct Board {
     current_player: Player,
 }
 
+#[derive(Component)]
+struct ResetBoardCommand;
+
 fn setup(mut commands: Commands, assets: Res<AssetServer>) {
     commands.spawn(Camera2d);
 
@@ -124,7 +127,11 @@ fn click_board(
     }
 }
 
-fn check_win(cell_query: Query<(&ChildOf, &PlayerOccupancy, &Cell)>, board_query: Query<Entity>) {
+fn check_win(
+    mut commands: Commands,
+    cell_query: Query<(&ChildOf, &PlayerOccupancy, &Cell)>,
+    board_query: Query<Entity>,
+) {
     let win_lines = [
         [0, 1, 2],
         [0, 3, 6],
@@ -149,17 +156,55 @@ fn check_win(cell_query: Query<(&ChildOf, &PlayerOccupancy, &Cell)>, board_query
             if let (Some(Player::X), Some(Player::X), Some(Player::X)) =
                 (board_cells[a], board_cells[b], board_cells[c])
             {
-                println!("X wins");
-                std::process::exit(0);
+                println!("X wins board {board_entity}");
+                commands.entity(board_entity).insert(ResetBoardCommand);
             }
 
             if let (Some(Player::O), Some(Player::O), Some(Player::O)) =
                 (board_cells[a], board_cells[b], board_cells[c])
             {
-                println!("O wins");
-                std::process::exit(0);
+                println!("O wins board {board_entity}");
+                commands.entity(board_entity).insert(ResetBoardCommand);
             }
         }
+    }
+}
+
+fn check_draw(
+    mut commands: Commands,
+    cell_query: Query<&ChildOf, (With<Cell>, With<PlayerOccupancy>)>,
+    board_query: Query<Entity>,
+) {
+    for board_entity in board_query {
+        let mut cell_count = 0;
+
+        for relations in cell_query {
+            if relations.parent() == board_entity {
+                cell_count += 1;
+            }
+        }
+
+        if cell_count == 9 {
+            println!("Board {board_entity} ended with a tie");
+            commands.entity(board_entity).insert(ResetBoardCommand);
+        }
+    }
+}
+
+fn reset_board(
+    mut commands: Commands,
+    board_query: Query<Entity, With<ResetBoardCommand>>,
+    mut cell_query: Query<(Entity, &ChildOf, &mut ImageNode), With<PlayerOccupancy>>,
+) {
+    for board_entity in board_query {
+        println!("Resetting board {board_entity}");
+        for (cell_entity, relations, mut image_node) in &mut cell_query {
+            if relations.parent() == board_entity {
+                commands.entity(cell_entity).remove::<PlayerOccupancy>();
+                image_node.image = Handle::default();
+            }
+        }
+        commands.entity(board_entity).remove::<ResetBoardCommand>();
     }
 }
 
@@ -178,7 +223,16 @@ fn main() -> color_eyre::Result<()> {
     App::new()
         .add_plugins(DefaultPlugins)
         .add_systems(Startup, setup)
-        .add_systems(Update, (click_board, check_win, paint_cell_players))
+        .add_systems(
+            Update,
+            (
+                click_board,
+                check_win,
+                check_draw,
+                reset_board,
+                paint_cell_players,
+            ),
+        )
         .run();
 
     Ok(())
